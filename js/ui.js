@@ -93,7 +93,7 @@
         + (day.isToday ? '<div style="font:800 10px/1 var(--body); letter-spacing:.14em; text-transform:uppercase; color:var(--accent); margin-top:8px;">● Hari ini</div>' : '')
         + '</div><div>' + items + '</div></div>';
     }).join('');
-    return '<div class="page">' + pageHead('Minggu Ini', 'JADWAL', 'App.add(\'session\')', '+ Tambah sesi') + (draftHtml || '') + UI.timelineSVG() + '<div style="margin-top:12px;">' + rows + '</div>' + UI.paket(v.semNo) + '</div>';
+    return '<div class="page">' + pageHead('Minggu Ini', 'JADWAL', 'App.add(\'session\')', '+ Tambah sesi') + (draftHtml || '') + UI.timelineSVG(v.semNo) + '<div style="margin-top:12px;">' + rows + '</div>' + UI.paket(v.semNo) + '</div>';
   };
 
   /* ---- PAKET ARAHAN PER SEMESTER (kurikulum prodi) ---- */
@@ -287,44 +287,91 @@
   }
 
   /* ---- TIMELINE SVG (alur registrasi + kalender, tema editorial) ---- */
-  UI.timelineSVG = function () {
+  /* Isi timeline per semester. Sumber: Kalender Akademik Program Sarjana UT 2026/2027.
+     Semester baru: tambah entri dengan nomor semester sebagai key. */
+  var TIMELINE = {
+    1: {
+      title: 'semester ganjil 2026',
+      flowHead: 'Alur registrasi mahasiswa baru',
+      flow: [
+        ['1. Pilih mata kuliah', 'di MyUT, maks 20 SKS'],
+        ['2. Registrasi', 'batas 5 Agu'],
+        ['3. Bayar uang kuliah', 'batas 7 Agu, lunas'],
+        ['4. Aktivasi Tuton', 'batas 24 Agu'],
+        ['5. Mulai belajar', 'OSMB lalu Tuton']
+      ],
+      calHead: 'Kalender semester ganjil 2026',
+      cal: [
+        ['Registrasi & bayar', '1 Jun sampai 7 Agu', 'plain'],
+        ['OSMB & orientasi', 'sampai 23 Agu', 'plain'],
+        ['Tuton 8 sesi', '14 Sep sampai 23 Nov', 'plain'],
+        ['UAS', '28 Nov sampai 13 Des', 'ink'],
+        ['Cetak KTPU', 'sebelum 28 Nov', 'accent'],
+        ['Nilai keluar', '6 Jan 2027', 'plain']
+      ]
+    },
+    2: {
+      title: 'semester genap 2026/2027',
+      flowHead: 'Alur registrasi semester 2',
+      flow: [
+        ['1. Cek nilai sem. 1', 'keluar 6 Jan 2027'],
+        ['2. Registrasi', 'di MyUT, batas 20 Jan'],
+        ['3. Bayar uang kuliah', 'batas 22 Jan, lunas'],
+        ['4. TTM (opsional)', 'daftar s.d. 29 Jan'],
+        ['5. Mulai belajar', 'Tuton mulai 1 Mar']
+      ],
+      calHead: 'Kalender semester genap 2026/2027',
+      cal: [
+        ['Registrasi & bayar', '5 Okt sampai 22 Jan', 'plain'],
+        ['Tuton', '1 Mar sampai 24 Mei', 'plain'],
+        ['Laporan praktik', 'unggah s.d. 7 Jun', 'accent'],
+        ['UAS online', '29 Mei sampai 13 Jun', 'ink'],
+        ['Cetak KTPU', '29 Apr sampai 12 Jun', 'accent'],
+        ['Nilai keluar', '5 Jul 2027', 'plain']
+      ]
+    }
+  };
+
+  UI.timelineSVG = function (semNo) {
+    var T = TIMELINE[semNo] || TIMELINE[1];
     function box(x, y, w, title, sub, variant) {
       var cls = variant === 'ink' ? 'tl-box-ink' : (variant === 'accent' ? 'tl-box-accent' : 'tl-box');
       var tcls = variant === 'ink' ? 'tl-title-inv' : 'tl-title';
       var scls = variant === 'ink' ? 'tl-sub-inv' : (variant === 'accent' ? 'tl-sub-accent' : 'tl-sub');
       var cx = x + w / 2;
       return '<rect class="' + cls + '" x="' + x + '" y="' + y + '" width="' + w + '" height="58" rx="8"/>'
-        + '<text class="' + tcls + '" x="' + cx + '" y="' + (y + 24) + '" text-anchor="middle">' + title + '</text>'
-        + '<text class="' + scls + '" x="' + cx + '" y="' + (y + 43) + '" text-anchor="middle">' + sub + '</text>';
+        + '<text class="' + tcls + '" x="' + cx + '" y="' + (y + 24) + '" text-anchor="middle">' + esc(title) + '</text>'
+        + '<text class="' + scls + '" x="' + cx + '" y="' + (y + 43) + '" text-anchor="middle">' + esc(sub) + '</text>';
     }
     function harrow(x1, x2, y) { return '<line class="tl-arrow" x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '" marker-end="url(#tlArrow)"/>'; }
     function varrow(x, y1, y2) { return '<line class="tl-arrow" x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '" marker-end="url(#tlArrow)"/>'; }
+    var F = T.flow, C = T.cal;
 
     var svg = '<svg viewBox="0 0 680 520" role="img" xmlns="http://www.w3.org/2000/svg">'
-      + '<title>Alur registrasi dan kalender akademik semester ganjil 2026</title>'
-      + '<desc>Lima langkah registrasi mahasiswa baru, lalu enam tahap kalender semester dari registrasi sampai nilai keluar.</desc>'
+      + '<title>Alur registrasi dan kalender akademik ' + esc(T.title) + '</title>'
+      + '<desc>Lima langkah registrasi, lalu enam tahap kalender semester dari registrasi sampai nilai keluar.</desc>'
       + '<defs><marker id="tlArrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker></defs>'
 
-      + '<text class="tl-head" x="40" y="34">Alur registrasi mahasiswa baru</text>'
-      + box(40, 54, 180, '1. Pilih mata kuliah', 'di MyUT, maks 20 SKS', 'accent')
-      + box(250, 54, 180, '2. Registrasi', 'batas 5 Agu', 'accent')
-      + box(460, 54, 180, '3. Bayar uang kuliah', 'batas 7 Agu, lunas', 'accent')
+      + '<text class="tl-head" x="40" y="34">' + esc(T.flowHead) + '</text>'
+      + box(40, 54, 180, F[0][0], F[0][1], 'accent')
+      + box(250, 54, 180, F[1][0], F[1][1], 'accent')
+      + box(460, 54, 180, F[2][0], F[2][1], 'accent')
       + harrow(220, 248, 83) + harrow(430, 458, 83)
       + '<path class="tl-arrow" d="M550 112 L550 125 L340 125 L340 138" marker-end="url(#tlArrow)"/>'
-      + box(250, 140, 180, '4. Aktivasi Tuton', 'batas 24 Agu', 'accent')
-      + box(40, 140, 180, '5. Mulai belajar', 'OSMB lalu Tuton', 'ink')
+      + box(250, 140, 180, F[3][0], F[3][1], 'accent')
+      + box(40, 140, 180, F[4][0], F[4][1], 'ink')
       + harrow(250, 222, 169)
 
       + '<line class="tl-rule" x1="40" y1="232" x2="640" y2="232"/>'
 
-      + '<text class="tl-head" x="40" y="268">Kalender semester ganjil 2026</text>'
-      + box(40, 288, 180, 'Registrasi & bayar', '1 Jun sampai 7 Agu', 'plain')
-      + box(250, 288, 180, 'OSMB & orientasi', 'sampai 23 Agu', 'plain')
-      + box(460, 288, 180, 'Tuton 8 sesi', '14 Sep sampai 23 Nov', 'plain')
+      + '<text class="tl-head" x="40" y="268">' + esc(T.calHead) + '</text>'
+      + box(40, 288, 180, C[0][0], C[0][1], C[0][2])
+      + box(250, 288, 180, C[1][0], C[1][1], C[1][2])
+      + box(460, 288, 180, C[2][0], C[2][1], C[2][2])
       + harrow(220, 248, 317) + harrow(430, 458, 317) + varrow(550, 346, 372)
-      + box(460, 374, 180, 'UAS', '28 Nov sampai 13 Des', 'ink')
-      + box(250, 374, 180, 'Cetak KTPU', 'sebelum 28 Nov', 'accent')
-      + box(40, 374, 180, 'Nilai keluar', '6 Jan 2027', 'plain')
+      + box(460, 374, 180, C[3][0], C[3][1], C[3][2])
+      + box(250, 374, 180, C[4][0], C[4][1], C[4][2])
+      + box(40, 374, 180, C[5][0], C[5][1], C[5][2])
       + harrow(460, 432, 403) + harrow(250, 222, 403)
 
       + '<text class="tl-sub" x="40" y="464">Kotak vermilion menandai langkah penting. Kotak hitam adalah hasil atau titik puncak.</text>'
